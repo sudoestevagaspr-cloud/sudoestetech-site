@@ -47,8 +47,8 @@ Três ajustes apareceram ao implementar. Nenhum muda o que o sistema faz para vo
 
 ### 1. Criar o projeto
 
-1. Em [supabase.com](https://supabase.com), crie um projeto no plano gratuito, na região São Paulo, que fica mais perto dos usuários. Guarde a senha do banco num gerenciador de senhas, nunca num arquivo do repositório.
-2. Nas opções de segurança da criação, deixe a **Data API** ligada, ligue o **RLS automático** nas tabelas novas e deixe **desligada** a opção que libera as tabelas novas para a API sozinha. O banco já dá as permissões tabela por tabela, então uma tabela nova nunca fica exposta por esquecimento.
+1. Em [supabase.com](https://supabase.com), crie um projeto no plano gratuito, na região **South America (São Paulo)**, que fica mais perto dos usuários. Confira a região antes de criar: o primeiro projeto acabou em West US (Oregon) e foi refeito em São Paulo em 03/12/2026. Guarde a senha do banco num gerenciador de senhas, nunca num arquivo do repositório.
+2. Em **Data access**, no mesmo formulário: deixe marcado **Enable Data API**, deixe **desmarcado** **Grant API access to new tables automatically** e marque **Enable RLS on new tables automatically**. O banco já dá as permissões tabela por tabela, então uma tabela nova nunca fica exposta por esquecimento.
 
 ### 2. Rodar os arquivos do banco no SQL Editor
 

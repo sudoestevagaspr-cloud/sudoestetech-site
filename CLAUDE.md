@@ -160,10 +160,14 @@ Guia da Fase 1 para o Luan: `docs/fase-1-banco.md`.
   para `anon`/`authenticated`/`service_role` e políticas. Visitante não lê tabelas internas.
   O projeto foi criado com a liberação automática de tabelas novas para a API desligada, e a
   migration `20261123040900` faz o mesmo no banco local: sem `grant`, nem o servidor acessa a tabela.
-- **Projeto do Luan**: as 10 migrations da Fase 1 foram aplicadas em 23/11/2026, provavelmente
-  pelo SQL Editor (o guia ensina colar cada arquivo, na ordem), e os testes rodaram lá. As da Fase 2
-  (`20261123050000` e `20261123060000`) foram pelo mesmo caminho, no guia `docs/fase-2-site.md`. Migration
-  nova vai para ele com o link do arquivo e o mesmo passo a passo. Antes de usar `supabase db push`
+- **Projeto do Luan**: o projeto `sudoestetech`, na região **São Paulo** (`sa-east-1`), criado em
+  03/12/2026 no lugar do primeiro, que tinha ficado em West US (Oregon) por engano. As 12 migrations
+  foram aplicadas de uma vez pelo SQL Editor, com um arquivo que junta todas na ordem (commit
+  `40fe2d5`, `supabase/banco-completo.sql`; o esquema montado saiu igual ao das migrations uma a uma).
+  As 2 vagas reais foram cadastradas de novo com a data original (23/11), o segredo do aviso foi
+  copiado do projeto antigo (`configurar_aviso_ao_site(endereco, segredo)`) e os 94 testes rodaram lá.
+  O projeto antigo ficou pausado como cópia de segurança. Migration nova vai para o projeto com o
+  link do arquivo e o passo a passo do SQL Editor. Antes de usar `supabase db push`
   lá, conferir com `supabase migration list` e marcar as já aplicadas com `supabase migration repair`.
   Migration que muda colunas da vitrine quebra o site no ar até o código novo ser publicado: mande
   primeiro só a migration, espere o Luan aplicar e só depois publique o código (o build lê o banco).
@@ -232,7 +236,10 @@ Guia da Fase 2 para o Luan: `docs/fase-2-site.md` (Cloudflare, Vault e roteiro d
   saída é o plano pago (US$ 5/mês; perguntar ao Luan antes) ou trocar a prévia gerada pelo logo.
   Medido no teste de 23/11/2026 (dia atípico: 3 deploys e várias mudanças, cada uma refazendo as
   páginas): 0 erros "Exceeded CPU Time Limits"; CPU P50 26 ms, P90 86 ms, P99 229 ms; 22 consultas
-  ao Supabase em 82 requisições. Reconferir a aba Metrics depois de uns dias de uso normal.
+  ao Supabase em 82 requisições. Reconferido em 03/12/2026 (30 dias com pouquíssimas visitas): 0 erros
+  de qualquer tipo; CPU P50 38 ms, P99 226 ms; memória até 38 MB. A mediana fica alta porque, com
+  tão poucas visitas, quase toda visita é a primeira depois de uma mudança ou da meia-noite.
+  Reconferir quando o site novo assumir o domínio principal (fim da Fase 4).
 - **Testes**: `npm test` (regras, Vitest, `tests/unidade`), `npm run test:e2e` (Playwright, celular e
   computador, `tests/navegador`; antes `npm run db:start` e `npm run db:reset`; para testar a prévia
   da Cloudflare, `npm run cf:preview` e `ENDERECO_DO_SITE=http://localhost:8787 npm run test:e2e`),
