@@ -11,6 +11,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const { vagas } = await lerVagasNoAr();
   return [
     { url: `${site}/`, changeFrequency: "daily", priority: 1 },
+    { url: `${site}/anunciar`, changeFrequency: "monthly", priority: 0.5 },
+    { url: `${site}/termos`, changeFrequency: "yearly", priority: 0.2 },
+    { url: `${site}/privacidade`, changeFrequency: "yearly", priority: 0.2 },
     ...vagas.map((vaga) => ({
       url: `${site}/vagas/${vaga.slug}`,
       lastModified: vaga.publicadaEm,

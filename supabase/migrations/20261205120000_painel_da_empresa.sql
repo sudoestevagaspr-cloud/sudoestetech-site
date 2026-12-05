@@ -13,6 +13,8 @@
 -- 3. metricas_por_vaga: visualizações e cliques já somados por vaga.
 -- 4. Tamanho máximo dos textos do pré-cadastro, da empresa e da vaga, para
 --    ninguém gravar textos enormes chamando a API direto.
+-- 5. Vaga curada ligada a uma empresa: a empresa vê e encerra, mas não
+--    muda o texto.
 -- =====================================================================
 
 -- ---------------------------------------------------------------------
@@ -166,3 +168,36 @@ alter table public.vagas
 
 alter table public.reports
   add constraint reports_observacao_admin_tamanho check (length(observacao_admin) <= 2000);
+
+-- ---------------------------------------------------------------------
+-- 5. Vaga curada ligada a uma empresa: a empresa só encerra
+-- ---------------------------------------------------------------------
+-- Quando uma empresa de vagas curadas pede acesso, as vagas antigas ficam
+-- ligadas a ela (requisitos, "Origem da vaga") e aparecem no painel. Ela
+-- pode encerrar, mas não reescrever: a vaga curada não conta no limite, e
+-- trocar o texto por outra vaga seria um jeito de anunciar além do limite.
+-- Para anunciar de novo, ela duplica a vaga (a cópia é dela e conta no
+-- limite). O admin continua editando tudo.
+--
+-- Roda antes do t10 (os gatilhos rodam em ordem alfabética do nome), então
+-- compara exatamente o que a empresa mandou mudar.
+create or replace function privado.vaga_curada_so_encerra()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if old.origem = 'curada'
+     and not privado.tem_acesso_total()
+     and (to_jsonb(new) - array['status', 'atualizado_em'])
+         is distinct from (to_jsonb(old) - array['status', 'atualizado_em']) then
+    raise exception 'Esta vaga foi cadastrada pela Sudoeste Tech: a empresa pode só encerrá-la.'
+      using errcode = '42501',
+            hint = 'Para anunciar de novo com outro texto, duplique a vaga e publique uma nova.';
+  end if;
+  return new;
+end;
+$$;
+
+create trigger t05_curada_so_encerra before update on public.vagas
+  for each row execute function privado.vaga_curada_so_encerra();

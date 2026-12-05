@@ -5,7 +5,8 @@ import { urlDoSite } from "@/lib/config";
 // Aqui todo robô pode ler o site, inclusive os que montam a prévia do WhatsApp.
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: { userAgent: "*", allow: "/", disallow: "/api/" },
+    // O painel da empresa não tem nada para a busca (as páginas também levam "noindex").
+    rules: { userAgent: "*", allow: "/", disallow: ["/api/", "/painel"] },
     sitemap: `${urlDoSite()}/sitemap.xml`,
   };
 }

@@ -180,7 +180,23 @@ test("celular: filtros recolhidos no botão; computador: sempre visíveis", asyn
   expect(larguraExtra).toBeLessThanOrEqual(0);
 });
 
-test("chamada para empresas no fim da lista", async ({ page }) => {
-  await expect(page.getByRole("heading", { name: "Tem vaga de TI na região?" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Enviar vaga" })).toHaveAttribute("href", /docs\.google\.com\/forms/);
+test("chamada para empresas no fim da lista leva ao pré-cadastro (decisão 18)", async ({ page }) => {
+  const chamada = page.locator("section", { has: page.getByRole("heading", { name: "Tem vaga de TI na região?" }) });
+  await expect(chamada).toBeVisible();
+  await expect(chamada.getByRole("link", { name: "Anunciar vaga" })).toHaveAttribute("href", "/anunciar");
+});
+
+test("links para empresas no topo e no rodapé (decisão 34)", async ({ page, isMobile }) => {
+  const topo = page.getByRole("banner");
+  if (isMobile) {
+    // No celular o topo fica só com a marca e o Instagram; o pré-cadastro está na chamada e no rodapé.
+    await expect(topo.getByRole("link", { name: "Anunciar vaga" })).toBeHidden();
+  } else {
+    await expect(topo.getByRole("link", { name: "Anunciar vaga" })).toHaveAttribute("href", "/anunciar");
+  }
+  await expect(topo.getByRole("link", { name: /entrar|área da empresa/i })).toHaveCount(0);
+  const rodape = page.getByRole("contentinfo");
+  await expect(rodape.getByRole("link", { name: "Área da empresa" })).toHaveAttribute("href", "/entrar");
+  await expect(rodape.getByRole("link", { name: "Termos de uso" })).toHaveAttribute("href", "/termos");
+  await expect(rodape.getByRole("link", { name: "Privacidade" })).toHaveAttribute("href", "/privacidade");
 });

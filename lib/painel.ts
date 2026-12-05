@@ -7,7 +7,7 @@
 // hora, ao lado do campo, em vez de uma mensagem genérica depois de enviar.
 // As funções são puras e têm testes em tests/unidade/painel.test.ts.
 
-import { diasEntre } from "./datas";
+import { diaEmBrasilia, diasEntre, formatarData } from "./datas";
 
 /** Tamanhos máximos, iguais aos do banco. */
 export const LIMITES = {
@@ -56,6 +56,7 @@ export type VagaDoPainel = {
   origem: "empresa" | "curada";
   encerra_em: string;
   publicada_em: string;
+  saiu_do_ar_em: string | null;
   prazo_informado: boolean;
   cidade_id: string;
   area_principal_id: string;
@@ -76,7 +77,7 @@ export type VagaDoPainel = {
 };
 
 export const COLUNAS_DA_VAGA =
-  "id,slug,cargo,status,origem,encerra_em,publicada_em,prazo_informado,cidade_id,area_principal_id," +
+  "id,slug,cargo,status,origem,encerra_em,publicada_em,saiu_do_ar_em,prazo_informado,cidade_id,area_principal_id," +
   "areas_secundarias,niveis,contratos,modalidades,atividades,requisitos,link_candidatura,salario_min," +
   "salario_max,salario_a_combinar,beneficios,pcd,como_se_candidatar,observacao";
 
@@ -107,6 +108,55 @@ export function situacaoDaVaga(vaga: Pick<VagaDoPainel, "status" | "encerra_em">
     case "suspensa":
       return "suspensa";
   }
+}
+
+/**
+ * Frase da situação no card do painel: "No ar até 05/01/2027",
+ * "Encerrada em 10/12/2026"...
+ */
+export function textoDaSituacao(
+  vaga: Pick<VagaDoPainel, "status" | "encerra_em" | "saiu_do_ar_em" | "prazo_informado">,
+  hoje: string,
+): string {
+  const situacao = situacaoDaVaga(vaga, hoje);
+  const saiu = vaga.saiu_do_ar_em ? formatarData(diaEmBrasilia(vaga.saiu_do_ar_em)) : null;
+  switch (situacao) {
+    case "no_ar":
+      return vaga.prazo_informado
+        ? `No ar até ${formatarData(vaga.encerra_em)}`
+        : `No ar até ${formatarData(vaga.encerra_em)} (no site: prazo não informado)`;
+    case "encerrada":
+      return saiu ? `Encerrada em ${saiu}` : "Encerrada";
+    case "expirada":
+      // "ativa" com o prazo vencido: saiu do site no fim do dia encerra_em.
+      return vaga.status === "ativa" || !saiu
+        ? `Prazo terminou em ${formatarData(vaga.encerra_em)}`
+        : `Expirou em ${saiu}`;
+    case "removida":
+      return saiu ? `Removida pela administração em ${saiu}` : "Removida pela administração";
+    case "suspensa":
+      return "Fora do ar (suspensa)";
+  }
+}
+
+/** "1 visualização", "2 visualizações". */
+export function contar(n: number, singular: string, plural: string): string {
+  return `${n.toLocaleString("pt-BR")} ${n === 1 ? singular : plural}`;
+}
+
+// ---------------------------------------------------------------------
+// Listas fixas no formulário
+// ---------------------------------------------------------------------
+
+export type ItemDaLista = { id: string; nome: string; ativo: boolean };
+
+/**
+ * Opções de uma lista no formulário: os itens ativos, mais os desativados
+ * que a vaga já usa (o admin pode desativar um item depois que a vaga foi
+ * publicada; ele continua valendo nela até a empresa trocar).
+ */
+export function opcoesDaLista<T extends ItemDaLista>(itens: T[], usados: string[]): T[] {
+  return itens.filter((item) => item.ativo || usados.includes(item.id));
 }
 
 // ---------------------------------------------------------------------
@@ -390,8 +440,10 @@ export function validarEmpresa(d: DadosEditaveis): ErrosDaEmpresa {
   if (instagram && (!enderecoValido(instagram, /(^|\.)instagram\.com$/i) || instagram.length > LIMITES.enderecoWeb)) {
     erros.instagram = "Use o @ ou o endereço do perfil no Instagram (ex.: https://www.instagram.com/empresa/).";
   }
+  // Obrigatório, como no pré-cadastro: é por ele que a Sudoeste Tech fala com a empresa.
   const telefone = d.telefone.trim();
-  if (telefone && !telefoneValido(telefone)) erros.telefone = "Use só números, com DDD (ex.: (46) 99999-0000).";
+  if (!telefone) erros.telefone = "Informe o telefone com DDD (ex.: (46) 99999-0000).";
+  else if (!telefoneValido(telefone)) erros.telefone = "Use só números, com DDD (ex.: (46) 99999-0000).";
   return erros;
 }
 

@@ -137,6 +137,7 @@ declare
   vaga_a4 uuid;
   vaga_a5 uuid;
   vaga_curada_a uuid;
+  vaga_curada_a2 uuid;
   vaga_b1 uuid;
   slug_antes text;
   n bigint;
@@ -418,6 +419,23 @@ begin
     r := r || pg_temp.resultado('minha_conta(): login sem cadastro recebe vazio; o admin não recebe dados de empresa',
                                 resp is null and msg is not null and txt = '{"papel": "admin"}',
                                 coalesce(resp::text, 'null') || ' | ' || coalesce(txt, 'null'));
+
+    -- Vaga curada ligada à empresa (empresa que ganhou login depois): ela vê
+    -- e encerra, mas não muda o texto (a curada não conta no limite).
+    perform pg_temp.como_sistema();
+    insert into public.vagas (empresa_id, origem, cargo, area_principal_id, niveis, contratos,
+                              modalidades, cidade_id, atividades, requisitos, link_candidatura, encerra_em)
+    values (empresa_a, 'curada', 'Outra vaga curada da A', area1, array[nivel1], array[contrato1],
+            array[presencial], cidade_um, 'x', 'y', 'https://exemplo.com.br', hoje + 20)
+    returning id into vaga_curada_a2;
+
+    perform pg_temp.como_usuario(usuario_a);
+    select count(*) into n from public.vagas where id = vaga_curada_a2;
+    msg := pg_temp.erro(format('update public.vagas set cargo = ''Outra vaga no lugar'' where id = %L', vaga_curada_a2));
+    msg2 := pg_temp.erro(format('update public.vagas set encerra_em = %L where id = %L', hoje + 60, vaga_curada_a2));
+    n2 := pg_temp.linhas(format('update public.vagas set status = ''encerrada_empresa'' where id = %L', vaga_curada_a2));
+    r := r || pg_temp.resultado('Vaga curada ligada à empresa: ela vê e encerra, mas não muda o texto nem o prazo',
+                                n = 1 and msg is not null and msg2 is not null and n2 = 1, msg);
 
     -- =================================================================
     -- Empresa B tentando mexer nas coisas da A
@@ -735,8 +753,8 @@ begin
     perform pg_temp.como_usuario(admin_id, 'aal2');
     select count(*) into n from public.empresas where id in (empresa_a, empresa_b, empresa_curada);
     select count(*) into n2 from public.vagas where empresa_id in (empresa_a, empresa_b);
-    r := r || pg_temp.resultado('Admin com duas etapas vê todas as empresas e todas as vagas', n = 3 and n2 = 6,
-                                n || ' empresas, ' || n2 || ' vagas (esperado: 3 e 6)');
+    r := r || pg_temp.resultado('Admin com duas etapas vê todas as empresas e todas as vagas', n = 3 and n2 = 7,
+                                n || ' empresas, ' || n2 || ' vagas (esperado: 3 e 7)');
 
     msg := pg_temp.erro('insert into public.cidades (nome) values (''Cidade Teste Tres'')');
     r := r || pg_temp.resultado('Admin com duas etapas cadastra itens nas listas', msg is null, msg);

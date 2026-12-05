@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { AvisoDaConta } from "@/components/empresa/AvisoDaConta";
 import { FormularioEntrar } from "@/components/empresa/FormularioEntrar";
 
 export const metadata: Metadata = {
@@ -15,6 +17,9 @@ export default function Entrar() {
         <span className="sobretitulo">Para empresas</span>
         <h1 className="text-[28px] leading-tight font-extrabold text-white min-[700px]:text-[34px]">Área da empresa</h1>
         <p className="text-apoio">Entre com o e-mail e a senha da empresa para publicar e gerenciar as vagas.</p>
+        <Suspense>
+          <AvisoDaConta />
+        </Suspense>
         <FormularioEntrar />
       </div>
     </div>
