@@ -160,6 +160,12 @@ Respondidas no plano da Fase 3 (05/12/2026; plano em https://claude.ai/artifact/
 34. Links para empresas: no topo, "Anunciar vaga" (pré-cadastro) no lugar de "Tem vaga? Envie aqui";
     no rodapé, "Área da empresa", "Termos de uso" e "Privacidade". O login fica fora do topo.
 
+Respondida durante a Fase 3 (05/12/2026; também anotada em `docs/requisitos.md`):
+
+35. Vaga curada ligada a uma empresa que ganhou login: aparece no painel dela, que pode encerrar e
+    duplicar, mas não editar (só o admin). A curada não conta no limite; editar o texto seria um jeito
+    de anunciar além dele. O banco barra (gatilho `t05_curada_so_encerra`).
+
 ## Banco de dados (Supabase)
 
 Guia da Fase 1 para o Luan: `docs/fase-1-banco.md`.
