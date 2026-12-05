@@ -30,6 +30,7 @@ Dados da empresa:
 
 - **Cadastrada pela empresa:** vai ao ar sem aprovação, tanto no cadastro quanto na edição, pois a empresa já foi verificada.
 - **Curada pelo admin:** vagas que o Luan encontra e cadastra. A empresa vira um registro sem login. Se depois essa empresa pedir acesso, basta ativar o login e as vagas antigas ficam ligadas a ela.
+  - Decidido em 05/12/2026: essas vagas aparecem no painel da empresa, que pode encerrar e duplicar, mas não editar (editar continua só com o admin). A curada não conta no limite, então editar o texto seria um jeito de anunciar além dele.
 
 ### Campos
 

@@ -1,7 +1,8 @@
 // Gravações feitas pelo navegador do visitante, com a chave publishable:
 // - métricas (visualização e clique em "Candidatar-se"), pela função
 //   registrar_metrica do banco, que só soma +1 em vagas no ar;
-// - reports, que o RLS só aceita como "pendente" e para vaga no ar.
+// - reports, que o RLS só aceita como "pendente" e para vaga no ar;
+// - pré-cadastros de empresas, que o RLS só aceita como "pendente".
 // O visitante não consegue ler nem alterar nada disso depois.
 
 import { configSupabase } from "./config";
@@ -81,4 +82,50 @@ export async function enviarReport(idVaga: string, motivo: MotivoReport, descric
   if (!resposta.ok) {
     throw new Error(`O Supabase respondeu ${resposta.status}`);
   }
+}
+
+export type PreCadastro = {
+  cnpj: string;
+  razao_social: string;
+  nome_fantasia: string;
+  email: string;
+  telefone: string;
+  termos_versao: string;
+};
+
+export type ResultadoDoPreCadastro =
+  | { ok: true }
+  | { ok: false; motivo: "cnpj_em_analise" | "dados_invalidos" | "erro"; restricao?: string };
+
+/**
+ * Envia o pré-cadastro. O visitante só consegue preencher estas colunas: o
+ * status, os dados da Receita e a avaliação ficam com o admin.
+ */
+export async function enviarPreCadastro(dados: PreCadastro): Promise<ResultadoDoPreCadastro> {
+  const { url, chave } = configSupabase();
+  let resposta: Response;
+  try {
+    resposta = await fetch(`${url}/rest/v1/pedidos_cadastro`, {
+      method: "POST",
+      headers: {
+        apikey: chave,
+        "Content-Type": "application/json",
+        // O visitante não pode ler os pré-cadastros, então não pede o registro de volta.
+        Prefer: "return=minimal",
+      },
+      body: JSON.stringify(dados),
+    });
+  } catch {
+    return { ok: false, motivo: "erro" };
+  }
+  if (resposta.ok) return { ok: true };
+
+  const erro = (await resposta.json().catch(() => null)) as { code?: string; message?: string } | null;
+  // Só um pré-cadastro em análise por CNPJ (índice pedidos_um_pendente_por_cnpj).
+  if (erro?.code === "23505") return { ok: false, motivo: "cnpj_em_analise" };
+  if (erro?.code === "23514") {
+    const restricao = erro.message?.match(/constraint "([^"]+)"/)?.[1];
+    return { ok: false, motivo: "dados_invalidos", restricao };
+  }
+  return { ok: false, motivo: "erro" };
 }

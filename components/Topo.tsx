@@ -14,14 +14,10 @@ export function Topo() {
           </span>
         </Link>
         <nav aria-label="Links" className="flex items-center gap-6">
-          <a
-            className="link-seta hidden text-texto hover:text-ciano min-[700px]:inline-flex"
-            href={SITE.formularioEmpresas}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Tem vaga? Envie aqui
-          </a>
+          {/* Para as empresas (decisão 34). O login fica no rodapé, porque quase todo visitante é candidato. */}
+          <Link className="link-seta hidden text-texto hover:text-ciano min-[700px]:inline-flex" href="/anunciar">
+            Anunciar vaga
+          </Link>
           <a className="link-seta" href={SITE.instagram} target="_blank" rel="noopener noreferrer">
             Instagram
             <Icone nome="externo" />

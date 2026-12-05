@@ -145,6 +145,37 @@ Respondidas no cadastro das primeiras vagas reais (23/11/2026; também anotadas 
 28. Vaga com alguma modalidade remota aparece no filtro de qualquer cidade. "Remoto — empresa de
     [cidade]" só na vaga que é só remota; a "Híbrido ou Remoto" mostra a cidade.
 
+Respondidas no plano da Fase 3 (05/12/2026; plano em https://claude.ai/artifact/XW44W37vfTHWVj5AFmUi4z):
+
+29. Termos de uso e política de privacidade: o responsável é Luan Henrique da Silva Grun (sem CPF),
+    com o contato sudoestevagaspr@gmail.com e o foro de Francisco Beltrão-PR.
+30. O painel mostra quantas vagas ainda cabem ("Vagas no ar: 1 de 2"), sem plano nem preço.
+31. O link dos e-mails de convite e de nova senha vale 3 horas. Vencido, a página `/senha` oferece
+    mandar outro.
+32. Teste da Fase 3 antes do merge: a branch de produção do Worker aponta para a branch da fase
+    durante o teste, no banco de verdade, com empresas de teste que um comando pronto apaga no fim.
+    O roteiro inclui uma empresa tentando ler e alterar os dados da outra pelo console do navegador.
+33. O pré-cadastro aceita CNPJ que a BrasilAPI mostra como não ativo (baixado, inapto, suspenso); o
+    admin vê a situação na aprovação (Fase 4).
+34. Links para empresas: no topo, "Anunciar vaga" (pré-cadastro) no lugar de "Tem vaga? Envie aqui";
+    no rodapé, "Área da empresa", "Termos de uso" e "Privacidade". O login fica fora do topo.
+
+Respondida durante a Fase 3 (05/12/2026; também anotada em `docs/requisitos.md`):
+
+35. Vaga curada ligada a uma empresa que ganhou login: aparece no painel dela, que pode encerrar e
+    duplicar, mas não editar (só o admin). A curada não conta no limite; editar o texto seria um jeito
+    de anunciar além dele. O banco barra (gatilho `t05_curada_so_encerra`).
+36. Os e-mails de login (convite e nova senha) saem pelo Resend já na Fase 3, como SMTP do Supabase
+    Auth: desde 03/06/2026 projeto gratuito novo não edita os modelos com o e-mail embutido, que
+    também só manda para a equipe do projeto. Domínio `avisos.sudoestetech.com.br`, remetente
+    `nao-responda@avisos.sudoestetech.com.br`, chave do Resend só no SMTP do Supabase.
+
+Respondida no teste da Fase 3 (05/12/2026):
+
+37. Ao criar ou trocar a senha pelo link do e-mail, a pessoa entra direto no painel e os outros
+    aparelhos são desconectados (`signOut({ scope: "others" })`). O Supabase já invalida as outras
+    sessões na troca de senha; o login que já estava aberto em outro aparelho dura até 1 hora.
+
 ## Banco de dados (Supabase)
 
 Guia da Fase 1 para o Luan: `docs/fase-1-banco.md`.
@@ -197,10 +228,20 @@ Guia da Fase 1 para o Luan: `docs/fase-1-banco.md`.
   `aviso_site_segredo`), gravados por `privado.configurar_aviso_ao_site(endereco)`. Tabela nova cujo
   dado aparece no site ganha o mesmo gatilho. O banco local fica sem o Vault configurado depois de
   `npm run db:reset` (os testes do navegador contam com isso).
+- **Painel da empresa** (migration `20261205120000`): `rpc('minha_conta')` (papel, empresa, status,
+  `vagas_no_ar` e `limite`; security definer, filtra por `auth.uid()`), `rpc('checar_limite_de_vagas')`
+  (antes de abrir o formulário de vaga nova; no limite registra em `limite_atingido`), visão
+  `metricas_por_vaga` (`security_invoker = true`), tamanho máximo dos textos (checks) e o gatilho
+  `t05_curada_so_encerra` (decisão 35; roda antes do t10 pela ordem alfabética).
+- **Comandos do SQL Editor** em `supabase/scripts/` (funções `pg_temp`, nada fica no banco):
+  `aprovar-pre-cadastro.sql` (até o painel do admin: cria a empresa do pedido ou liga a uma existente,
+  e liga o login convidado) e `apagar-dados-de-teste.sql` (só CNPJs que começam com `TESTE`; o teste
+  do navegador usa os dois, trocando o exemplo da última linha).
 
 ## Site (Next.js na Cloudflare)
 
 Guia da Fase 2 para o Luan: `docs/fase-2-site.md` (Cloudflare, Vault e roteiro de teste).
+Guia da Fase 3: `docs/fase-3-empresa.md` (Auth do Supabase, Resend, modelos de e-mail e roteiro).
 
 - **Next.js 16 (App Router) + OpenNext** (`@opennextjs/cloudflare`) num Worker chamado
   `sudoestetech-site`. As APIs do Next 16 mudaram (ex.: `revalidateTag` pede 2º argumento,
@@ -215,8 +256,26 @@ Guia da Fase 2 para o Luan: `docs/fase-2-site.md` (Cloudflare, Vault e roteiro d
   banco entre uma mudança e outra (medido no teste da Fase 2).
 - **Leitura do banco** só no servidor, em `lib/dados.ts`: `fetch` na API REST com a chave
   publicável (`cache: "force-cache"`, etiqueta `vagas`), lendo `vagas_publicas` e as listas. Sem
-  supabase-js por enquanto. **No navegador** (`lib/api-navegador.ts`): `rpc/registrar_metrica`
-  (uma vez por dia por vaga, marca no localStorage, sem cookie) e `insert` em `reports`.
+  supabase-js no servidor. **No navegador** (`lib/api-navegador.ts`): `rpc/registrar_metrica`
+  (uma vez por dia por vaga, marca no localStorage, sem cookie), `insert` em `reports` e em
+  `pedidos_cadastro` (pré-cadastro em `/anunciar`, com campo armadilha para robôs e BrasilAPI só para
+  preencher a razão social).
+- **Área da empresa** (Fase 3): `/entrar`, `/senha`, `/painel`, `/painel/vaga` (`?editar=` ou
+  `?duplicar=`) e `/painel/empresa` são páginas estáticas iguais para todos (`noindex`); os dados vêm
+  do navegador direto ao Supabase com `supabase-js` (`lib/supabase-navegador.ts`: sessão no
+  localStorage `sudoestetech:sessao`, sem cookie, `detectSessionInUrl: false`). Quem protege é o
+  banco (RLS e gatilhos), não a tela. `components/painel/AreaDaEmpresa.tsx` confere a conta
+  (`minha_conta`) e dá o contexto `usePainel()`. Regra do lint `react-hooks/set-state-in-effect`:
+  buscar numa função fora do componente e aplicar no `.then` dentro do efeito, com uma flag `ativo`.
+- **E-mails de login**: modelos em `supabase/templates/` (no banco local, pelo `config.toml`; no
+  projeto do Luan, colados em Authentication > Emails). O link é
+  `{{ .SiteURL }}/senha?token_hash=...&type=invite|recovery`, e o código só é usado no clique em
+  "Criar senha" (`verifyOtp` + `updateUser`), para antivírus de e-mail não gastar o link. Validade
+  3 horas, senha mínima 8, cadastro livre desligado (login só por convite). O Site URL do Supabase
+  é o endereço do site (workers.dev até o fim da Fase 4).
+- **Cloudflare durante o teste de uma fase**: a branch de produção do Worker (Settings > Builds >
+  Production, campo que salva sozinho) aponta para a branch da fase e volta para `main` antes do
+  merge. Os builds de prévia (Previews Base) estão desligados desde 05/12/2026.
 - **Busca, filtros e ordem** rodam no navegador sobre a lista inteira (`lib/vagas.ts`) e vão para o
   endereço (`/?cidade=...&nivel=...&q=...&ordem=...`). Nível e modalidade casam com qualquer opção da
   vaga; as opções viram texto com `juntarComOu` ("CLT ou PJ"). Vaga sem prazo informado vai para o fim
@@ -243,7 +302,10 @@ Guia da Fase 2 para o Luan: `docs/fase-2-site.md` (Cloudflare, Vault e roteiro d
 - **Testes**: `npm test` (regras, Vitest, `tests/unidade`), `npm run test:e2e` (Playwright, celular e
   computador, `tests/navegador`; antes `npm run db:start` e `npm run db:reset`; para testar a prévia
   da Cloudflare, `npm run cf:preview` e `ENDERECO_DO_SITE=http://localhost:8787 npm run test:e2e`),
-  `npm run lint` e `npm run typecheck`.
+  `npm run lint` e `npm run typecheck`. Em 05/12/2026: 92 de regras, 53 no navegador (5 pulados no
+  celular de propósito) e 106 do banco. `tests/navegador/empresa.spec.ts` faz o caminho inteiro da
+  empresa com e-mails no Mailpit local, empresas de CNPJ `TESTE...` (apagadas antes e depois) e roda
+  `docs/fase-3-teste-console.js`, o mesmo comando que o Luan cola no console com a segunda empresa.
 
 ## Fases
 
@@ -253,6 +315,10 @@ Guia da Fase 2 para o Luan: `docs/fase-2-site.md` (Cloudflare, Vault e roteiro d
 - [x] Fase 2: site público com listagem, busca, filtros e página de cada vaga com link próprio.
   Concluída em 23/11/2026, depois do teste do Luan na Cloudflare (roteiro em `docs/fase-2-site.md`),
   com as 2 primeiras vagas reais (Cresol e Unimed) cadastradas como curadas.
-- [ ] **Fase 3: pré-cadastro e painel da empresa.** ← **próxima: apresentar o plano e esperar a aprovação**
-- [ ] Fase 4: painel do admin.
+- [x] Fase 3: pré-cadastro e painel da empresa.
+  Concluída em 05/12/2026, depois do teste do Luan no banco de verdade (roteiro em
+  `docs/fase-3-empresa.md`, com o ataque pelo console barrado nas 15 tentativas). Até a Fase 4, a
+  aprovação é feita à mão (pedido em `pedidos_cadastro`, convite pelo Supabase e
+  `supabase/scripts/aprovar-pre-cadastro.sql`).
+- [ ] **Fase 4: painel do admin.** ← próxima (apresentar o plano antes)
 - [ ] Fase 5: e-mails automáticos e tarefas agendadas.
