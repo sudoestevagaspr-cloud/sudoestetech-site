@@ -6,9 +6,6 @@ export const SITE = {
   perfil: "@sudoestetechpr",
   instagram: "https://www.instagram.com/sudoestetechpr/",
   direct: "https://ig.me/m/sudoestetechpr",
-  // Até a Fase 3, as empresas mandam vagas por este formulário (decisão 18).
-  formularioEmpresas:
-    "https://docs.google.com/forms/d/e/1FAIpQLSdrJC9svuXizVMNhkHapBApEBNYe-bqqFJYwQx15sDE28wVZw/viewform",
   email: "sudoestevagaspr@gmail.com",
   // Contador de visitas sem cookies (decisão 19). Só conta no domínio
   // principal, para os testes no endereço da Cloudflare não entrarem na conta.

@@ -1,7 +1,7 @@
-import { SITE } from "@/lib/config";
+import Link from "next/link";
 
-// Chamada para empresas no fim da lista. Até a Fase 3 leva ao formulário do
-// Google, ao Direct e ao e-mail, como no site antigo (decisão 18).
+// Chamada para empresas no fim da lista. Desde a Fase 3 leva ao pré-cadastro
+// (decisão 18): aprovada, a empresa publica as próprias vagas no painel.
 export function Chamada() {
   return (
     <div className="conteudo">
@@ -14,25 +14,13 @@ export function Chamada() {
             Tem vaga de TI na região?
           </h2>
           <p className="text-[15px] text-apoio">
-            Preencha o formulário com os dados da vaga. Se preferir, mande pelo{" "}
-            <a className="font-bold" href={SITE.direct} target="_blank" rel="noopener noreferrer">
-              Direct do Instagram
-            </a>{" "}
-            ou para{" "}
-            <a className="font-bold break-words" href={`mailto:${SITE.email}`}>
-              {SITE.email}
-            </a>
-            .
+            Faça o pré-cadastro da sua empresa. Depois da aprovação, você publica e edita as vagas
+            direto no site, e elas vão ao ar na hora.
           </p>
         </div>
-        <a
-          className="botao botao-cheio flex-none"
-          href={SITE.formularioEmpresas}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Enviar vaga
-        </a>
+        <Link className="botao botao-cheio flex-none" href="/anunciar">
+          Anunciar vaga
+        </Link>
       </section>
     </div>
   );

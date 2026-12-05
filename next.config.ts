@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 // Endereço do Supabase: o navegador precisa poder falar com ele (métricas,
-// reports e logos), então ele entra na política de segurança (CSP) abaixo.
+// reports, logos, login e painel da empresa), então ele entra na política de
+// segurança (CSP) abaixo.
 const supabase = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").replace(/\/+$/, "");
 const siteHttps = (process.env.NEXT_PUBLIC_SITE_URL ?? "").startsWith("https://");
 
@@ -12,8 +13,10 @@ const politica = [
   // 'unsafe-inline': o Next.js coloca pequenos scripts dentro da página com os
   // dados de cada tela. Sem isso a página não funciona.
   "script-src 'self' 'unsafe-inline' https://gc.zgo.at https://static.cloudflareinsights.com",
-  `connect-src 'self' ${supabase} https://sudoestetech.goatcounter.com https://cloudflareinsights.com`,
-  `img-src 'self' data: ${supabase} https://sudoestetech.goatcounter.com`,
+  // BrasilAPI: o pré-cadastro busca a razão social pelo CNPJ (Fase 3).
+  `connect-src 'self' ${supabase} https://brasilapi.com.br https://sudoestetech.goatcounter.com https://cloudflareinsights.com`,
+  // blob: a prévia do logo novo no painel, antes de enviar (Fase 3).
+  `img-src 'self' data: blob: ${supabase} https://sudoestetech.goatcounter.com`,
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "object-src 'none'",
