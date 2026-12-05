@@ -54,6 +54,26 @@ export async function criarLogin(email: string, senha: string): Promise<void> {
   });
 }
 
+/** Entra com e-mail e senha pela API, como um segundo aparelho; devolve o refresh token da sessão. */
+export async function entrarEmOutroAparelho(email: string, senha: string): Promise<string> {
+  const sessao = await servico<{ refresh_token: string }>("auth/v1/token?grant_type=password", {
+    method: "POST",
+    body: JSON.stringify({ email, password: senha }),
+  });
+  return sessao.refresh_token;
+}
+
+/** Tenta renovar uma sessão pelo refresh token; devolve o status HTTP (200 = a sessão continua viva). */
+export async function renovarSessao(refreshToken: string): Promise<number> {
+  const { url, chave } = supabaseLocal();
+  const resposta = await fetch(`${url}/auth/v1/token?grant_type=refresh_token`, {
+    method: "POST",
+    headers: { apikey: chave, "Content-Type": "application/json" },
+    body: JSON.stringify({ refresh_token: refreshToken }),
+  });
+  return resposta.status;
+}
+
 /**
  * Roda SQL no banco local como dono do banco, igual ao SQL Editor do
  * Supabase. Devolve a saída do psql (só os valores, uma linha por resultado).

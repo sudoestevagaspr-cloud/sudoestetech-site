@@ -77,6 +77,10 @@ export function CriarSenha() {
       }
       return;
     }
+    // Senha nova desconecta os outros aparelhos (decisão 37): quem entrou com
+    // uma senha vazada perde a sessão. Este aparelho continua logado. Se a
+    // chamada falhar, a senha já foi trocada; o painel abre do mesmo jeito.
+    await supabase.auth.signOut({ scope: "others" }).catch(() => undefined);
     setEtapa("feito");
     router.replace("/painel");
   }

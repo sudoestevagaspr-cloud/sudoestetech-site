@@ -22,8 +22,10 @@ import {
   aprovarPreCadastro,
   convidar,
   criarLogin,
+  entrarEmOutroAparelho,
   linkDoEmail,
   logosNoStorage,
+  renovarSessao,
   revalidar,
   sql,
 } from "./banco";
@@ -423,6 +425,11 @@ test.describe("área da empresa", () => {
     const [a] = empresas(info);
     await apagarEmails(a.email);
     await page.goto("/entrar");
+    // Outro aparelho logado antes da troca: a senha nova o desconecta (decisão 37).
+    const outroAparelho = await entrarEmOutroAparelho(a.email, SENHA);
+    expect(await renovarSessao(outroAparelho)).toBe(200);
+    const outroAparelhoDepois = await entrarEmOutroAparelho(a.email, SENHA);
+
     await page.getByRole("button", { name: "Esqueci minha senha" }).click();
     await page.getByLabel("E-mail da empresa").fill(a.email);
     await page.getByRole("button", { name: "Enviar link por e-mail" }).click();
@@ -435,6 +442,7 @@ test.describe("área da empresa", () => {
     await page.getByRole("button", { name: "Salvar senha nova" }).click();
     await expect(page).toHaveURL(/\/painel$/);
     await expect(contador(page)).toHaveText("Vagas no ar: 1 de 2");
+    await expect.poll(() => renovarSessao(outroAparelhoDepois)).not.toBe(200);
     await page.getByRole("button", { name: "Sair" }).click();
     await expect(page).toHaveURL(/\/entrar$/);
 
