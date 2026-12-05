@@ -170,6 +170,12 @@ Respondida durante a Fase 3 (05/12/2026; também anotada em `docs/requisitos.md`
     também só manda para a equipe do projeto. Domínio `avisos.sudoestetech.com.br`, remetente
     `nao-responda@avisos.sudoestetech.com.br`, chave do Resend só no SMTP do Supabase.
 
+Respondida no teste da Fase 3 (05/12/2026):
+
+37. Ao criar ou trocar a senha pelo link do e-mail, a pessoa entra direto no painel e os outros
+    aparelhos são desconectados (`signOut({ scope: "others" })`). O Supabase já invalida as outras
+    sessões na troca de senha; o login que já estava aberto em outro aparelho dura até 1 hora.
+
 ## Banco de dados (Supabase)
 
 Guia da Fase 1 para o Luan: `docs/fase-1-banco.md`.
@@ -267,6 +273,9 @@ Guia da Fase 3: `docs/fase-3-empresa.md` (Auth do Supabase, Resend, modelos de e
   "Criar senha" (`verifyOtp` + `updateUser`), para antivírus de e-mail não gastar o link. Validade
   3 horas, senha mínima 8, cadastro livre desligado (login só por convite). O Site URL do Supabase
   é o endereço do site (workers.dev até o fim da Fase 4).
+- **Cloudflare durante o teste de uma fase**: a branch de produção do Worker (Settings > Builds >
+  Production, campo que salva sozinho) aponta para a branch da fase e volta para `main` antes do
+  merge. Os builds de prévia (Previews Base) estão desligados desde 05/12/2026.
 - **Busca, filtros e ordem** rodam no navegador sobre a lista inteira (`lib/vagas.ts`) e vão para o
   endereço (`/?cidade=...&nivel=...&q=...&ordem=...`). Nível e modalidade casam com qualquer opção da
   vaga; as opções viram texto com `juntarComOu` ("CLT ou PJ"). Vaga sem prazo informado vai para o fim
@@ -306,6 +315,10 @@ Guia da Fase 3: `docs/fase-3-empresa.md` (Auth do Supabase, Resend, modelos de e
 - [x] Fase 2: site público com listagem, busca, filtros e página de cada vaga com link próprio.
   Concluída em 23/11/2026, depois do teste do Luan na Cloudflare (roteiro em `docs/fase-2-site.md`),
   com as 2 primeiras vagas reais (Cresol e Unimed) cadastradas como curadas.
-- [ ] **Fase 3: pré-cadastro e painel da empresa.** ← **em andamento** (plano aprovado em 05/12/2026)
-- [ ] Fase 4: painel do admin.
+- [x] Fase 3: pré-cadastro e painel da empresa.
+  Concluída em 05/12/2026, depois do teste do Luan no banco de verdade (roteiro em
+  `docs/fase-3-empresa.md`, com o ataque pelo console barrado nas 15 tentativas). Até a Fase 4, a
+  aprovação é feita à mão (pedido em `pedidos_cadastro`, convite pelo Supabase e
+  `supabase/scripts/aprovar-pre-cadastro.sql`).
+- [ ] **Fase 4: painel do admin.** ← próxima (apresentar o plano antes)
 - [ ] Fase 5: e-mails automáticos e tarefas agendadas.
