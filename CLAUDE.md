@@ -145,6 +145,21 @@ Respondidas no cadastro das primeiras vagas reais (23/11/2026; também anotadas 
 28. Vaga com alguma modalidade remota aparece no filtro de qualquer cidade. "Remoto — empresa de
     [cidade]" só na vaga que é só remota; a "Híbrido ou Remoto" mostra a cidade.
 
+Respondidas no plano da Fase 3 (05/12/2026; plano em https://claude.ai/artifact/XW44W37vfTHWVj5AFmUi4z):
+
+29. Termos de uso e política de privacidade: o responsável é Luan Henrique da Silva Grun (sem CPF),
+    com o contato sudoestevagaspr@gmail.com e o foro de Francisco Beltrão-PR.
+30. O painel mostra quantas vagas ainda cabem ("Vagas no ar: 1 de 2"), sem plano nem preço.
+31. O link dos e-mails de convite e de nova senha vale 3 horas. Vencido, a página `/senha` oferece
+    mandar outro.
+32. Teste da Fase 3 antes do merge: a branch de produção do Worker aponta para a branch da fase
+    durante o teste, no banco de verdade, com empresas de teste que um comando pronto apaga no fim.
+    O roteiro inclui uma empresa tentando ler e alterar os dados da outra pelo console do navegador.
+33. O pré-cadastro aceita CNPJ que a BrasilAPI mostra como não ativo (baixado, inapto, suspenso); o
+    admin vê a situação na aprovação (Fase 4).
+34. Links para empresas: no topo, "Anunciar vaga" (pré-cadastro) no lugar de "Tem vaga? Envie aqui";
+    no rodapé, "Área da empresa", "Termos de uso" e "Privacidade". O login fica fora do topo.
+
 ## Banco de dados (Supabase)
 
 Guia da Fase 1 para o Luan: `docs/fase-1-banco.md`.
@@ -253,6 +268,6 @@ Guia da Fase 2 para o Luan: `docs/fase-2-site.md` (Cloudflare, Vault e roteiro d
 - [x] Fase 2: site público com listagem, busca, filtros e página de cada vaga com link próprio.
   Concluída em 23/11/2026, depois do teste do Luan na Cloudflare (roteiro em `docs/fase-2-site.md`),
   com as 2 primeiras vagas reais (Cresol e Unimed) cadastradas como curadas.
-- [ ] **Fase 3: pré-cadastro e painel da empresa.** ← **próxima: apresentar o plano e esperar a aprovação**
+- [ ] **Fase 3: pré-cadastro e painel da empresa.** ← **em andamento** (plano aprovado em 05/12/2026)
 - [ ] Fase 4: painel do admin.
 - [ ] Fase 5: e-mails automáticos e tarefas agendadas.
