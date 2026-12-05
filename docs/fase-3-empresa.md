@@ -106,14 +106,23 @@ e-mail da Sudoeste Tech). O plano gratuito basta.
 não o domínio principal, para a reputação dos e-mails não afetar o domínio do site.
 
 1. No Resend, abra **Domains** e clique em **Add Domain**.
-2. Digite `avisos.sudoestetech.com.br` e escolha a região **São Paulo (sa-east-1)**, se aparecer.
-3. Clique em **Add**. Abre uma tabela de registros DNS (**Records**): tipo (`MX`, `TXT`), nome e
-   valor. **Mande um print dessa tabela**: eu te digo exatamente o que copiar.
-4. Na Cloudflare, abra o domínio `sudoestetech.com.br` > **DNS** > **Records** e, para cada linha da
-   tabela do Resend, clique em **Add record** e copie tipo, nome e valor (no `MX`, também a
-   prioridade). Se aparecer a nuvem laranja (**Proxy status**), deixe cinza (**DNS only**).
-5. Volte ao Resend e clique em **Verify DNS Records** (ou **Verify**). Costuma ficar verde
-   (**Verified**) em até 15 minutos.
+2. Digite `avisos.sudoestetech.com.br` e escolha a região **São Paulo (sa-east-1)** (bandeira do Brasil).
+3. Clique em **Add Domain**. Em **DNS Records**, escolha **Manual setup**, não **Auto configure**:
+   o automático pede para o Resend mexer no DNS do domínio inteiro, onde está o site antigo.
+4. Aparecem 3 registros (em 05/12/2026): um **TXT** `resend._domainkey.avisos` (DKIM, a assinatura
+   dos e-mails) e dois **CNAME**, `rsend.avisos` e `send.avisos` (SPF, quem pode mandar e-mail pelo
+   domínio). Deixe **Enable receiving** desligado.
+5. Na Cloudflare, abra o domínio `sudoestetech.com.br` > **DNS** > **Records** e, para cada linha,
+   clique em **Add record** e copie tipo, nome e valor. O Resend mostra os valores cortados com
+   `[...]`: copie pelo ícone de copiar, nunca digitando. No CNAME, desligue a nuvem laranja
+   (**Proxy status** cinza, **DNS only**). O rodapé "Showing" da Cloudflare conta um registro a
+   menos; vale o "You have used N of 200" do topo.
+6. Volte ao Resend e clique em **I've already added the records**. Ficou **Verified** em uns
+   10 minutos no teste de 05/12/2026.
+
+Os registros `MX .`, `v=spf1 -all` e `_dmarc ... p=reject` que já existiam no domínio dizem que o
+`sudoestetech.com.br` puro não manda e-mail (protege contra e-mail falso). Não atrapalham o
+`avisos.`, que tem os registros próprios: deixe como estão.
 
 Esses registros não mexem no site antigo nem no novo: eles só dizem aos outros servidores de
 e-mail que o Resend pode mandar e-mail em nome de `avisos.sudoestetech.com.br`.
@@ -180,13 +189,13 @@ site, e o código dele só é usado quando a empresa clica em "Criar senha" (exp
 Como na Fase 2, o endereço de teste mostra a branch da fase enquanto você testa (decisão 32).
 
 1. Em [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages), clique no
-   Worker `sudoestetech-site`.
-2. Abra **Settings** > **Build** > **Branch control** e clique no lápis ✏️.
-3. Em **Production branch**, escolha `claude/project-thread-x7ufao`.
-4. Se aparecer a opção de builds das outras branches (**Builds for non-production branches**,
-   **Preview builds** ou parecido), desligue: são elas que deixam o X vermelho nos PRs.
-5. Clique em **Save**.
-6. Me avise: eu mando uma atualização para o GitHub, e a Cloudflare monta a branch sozinha (o
+   Worker `sudoestetech-site` e abra a aba **Settings**.
+2. Em **Builds**, aba **Production**: no campo **Production branch** (sem lápis desde dezembro de
+   2026), escolha `claude/project-thread-x7ufao`. Salva sozinho; aperte F5 para conferir. Não mexa
+   em **Disable builds**.
+3. Na aba **Previews Base**, desligue **Builds for Preview branches**: são essas prévias que deixam
+   o X vermelho nos PRs. (As variáveis dessa aba são antigas, mas só valem para as prévias.)
+4. Me avise: eu mando uma atualização para o GitHub, e a Cloudflare monta a branch sozinha (o
    **Retry build** repetiria o build antigo, do `main`).
 
 **Resultado esperado:** em **Deployments**, um build novo da branch `claude/project-thread-x7ufao`
