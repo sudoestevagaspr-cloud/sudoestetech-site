@@ -29,6 +29,7 @@ as $$
 declare
   empresas_teste uuid[];
   logins_teste uuid[];
+  emails_teste text[];
   n bigint;
 begin
   if exists (select 1 from unnest(cnpjs) c where c !~ '^TESTE') then
@@ -39,6 +40,8 @@ begin
     from public.empresas e where e.cnpj = any (cnpjs);
   select coalesce(array_agg(u.id), '{}') into logins_teste
     from public.usuarios u where u.empresa_id = any (empresas_teste);
+  select coalesce(array_agg(distinct lower(p.email)), '{}') into emails_teste
+    from public.pedidos_cadastro p where p.cnpj = any (cnpjs) and p.email is not null;
 
   delete from public.metricas_vaga_dia m
    using public.vagas v
@@ -68,8 +71,14 @@ begin
   get diagnostics n = row_count;
   o_que := 'pré-cadastros'; quantos := n; return next;
 
-  -- Apagar o login também apaga a linha dele em usuarios.
-  delete from auth.users u where u.id = any (logins_teste);
+  -- Apagar o login também apaga a linha dele em usuarios. Entram também os
+  -- convites que não chegaram a ser ligados a uma empresa (o teste parou
+  -- entre o convite e a aprovação): login sem linha em usuarios, com o
+  -- e-mail de um pré-cadastro de teste.
+  delete from auth.users u
+   where u.id = any (logins_teste)
+      or (lower(u.email) = any (emails_teste)
+          and not exists (select 1 from public.usuarios x where x.id = u.id));
   get diagnostics n = row_count;
   o_que := 'logins'; quantos := n; return next;
 

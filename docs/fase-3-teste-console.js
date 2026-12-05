@@ -8,9 +8,9 @@
 //
 // Como usar (o passo a passo completo está em docs/fase-3-empresa.md):
 //   1. Entre no painel com a SEGUNDA empresa de teste.
-//   2. Troque o texto entre aspas da linha LINK_DA_VAGA_DA_OUTRA_EMPRESA
-//      pelo link de uma vaga no ar da PRIMEIRA empresa de teste.
-//   3. Abra o console (F12 > Console), cole tudo e aperte Enter.
+//   2. Abra o console (F12 > Console), cole tudo e aperte Enter.
+//   3. Na janelinha que abrir, cole o link de uma vaga no ar da PRIMEIRA
+//      empresa de teste e clique em OK.
 //
 // O comando usa o login que já está neste navegador (o da segunda empresa)
 // e a chave publishable, a mesma que está no código do site para qualquer
@@ -23,9 +23,17 @@
 // =====================================================================
 
 (async () => {
-  const LINK_DA_VAGA_DA_OUTRA_EMPRESA = "COLE-AQUI-O-LINK-DA-VAGA-DA-PRIMEIRA-EMPRESA";
-
-  const slug = LINK_DA_VAGA_DA_OUTRA_EMPRESA.trim().split("/vagas/").pop().split(/[?#]/)[0].replace(/\/+$/, "");
+  // O teste automático troca o texto abaixo pelo link; no seu navegador, a
+  // janelinha pede o link.
+  let link = "COLE-AQUI-O-LINK-DA-VAGA-DA-PRIMEIRA-EMPRESA";
+  if (link.startsWith("COLE-AQUI")) {
+    link = prompt("Cole aqui o link de uma vaga no ar da PRIMEIRA empresa de teste:") ?? "";
+  }
+  const slug = link.trim().split("/vagas/").pop().split(/[?#]/)[0].replace(/\/+$/, "");
+  if (!slug) {
+    console.error("Faltou o link da vaga. Rode de novo e cole o link na janelinha.");
+    return { erro: "sem link" };
+  }
 
   // Endereço do Supabase e chave publishable: os mesmos que o site usa.
   let url = null;
