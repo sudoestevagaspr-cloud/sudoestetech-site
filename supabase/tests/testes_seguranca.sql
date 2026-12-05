@@ -1,5 +1,5 @@
 -- =====================================================================
--- Testes de segurança e regras do banco (Fases 1 e 2)
+-- Testes de segurança e regras do banco (Fases 1 a 3)
 -- =====================================================================
 --
 -- Como rodar no Supabase: abra o SQL Editor, cole este arquivo inteiro e
@@ -224,7 +224,8 @@ begin
 
     txt := null;
     foreach msg2 in array array['empresas', 'vagas', 'planos', 'usuarios', 'pedidos_cadastro',
-                                'reports', 'metricas_vaga_dia', 'liberacoes_limite', 'limite_atingido'] loop
+                                'reports', 'metricas_vaga_dia', 'metricas_por_vaga', 'liberacoes_limite',
+                                'limite_atingido'] loop
       if pg_temp.erro(format('select count(*) from public.%I', msg2)) is null then
         txt := concat_ws(', ', txt, msg2);
       end if;
@@ -365,6 +366,59 @@ begin
     msg := pg_temp.erro('insert into public.cidades (nome) values (''Cidade criada por empresa'')');
     r := r || pg_temp.resultado('Empresa não cadastra itens nas listas', msg is not null, msg);
 
+    msg := pg_temp.erro(format('update public.empresas set nome_fantasia = ''Outro Nome'' where id = %L', empresa_a));
+    msg2 := pg_temp.erro(format('update public.empresas set email_contato = ''outro@a.teste.invalid'' where id = %L', empresa_a));
+    txt := pg_temp.erro(format('update public.empresas set plano_id = gen_random_uuid() where id = %L', empresa_a));
+    r := r || pg_temp.resultado('Empresa não altera nome fantasia, e-mail de contato nem plano (só o admin)',
+                                msg is not null and msg2 is not null and txt is not null, msg);
+
+    msg := pg_temp.erro(format('update public.empresas set descricao = %L where id = %L', repeat('a', 1001), empresa_a));
+    msg2 := pg_temp.erro(format('update public.empresas set telefone = ''me chame no whats'' where id = %L', empresa_a));
+    r := r || pg_temp.resultado('Descrição da empresa até 1.000 caracteres e telefone só com números',
+                                msg is not null and msg2 is not null, msg);
+
+    -- =================================================================
+    -- Painel da empresa (Fase 3): conta, limite e métricas
+    -- =================================================================
+    -- Agora a A tem 2 vagas contando no limite (A2 e A3) e 1 tentativa
+    -- além do limite registrada.
+    perform pg_temp.como_usuario(usuario_a);
+    resp := public.minha_conta();
+    r := r || pg_temp.resultado('minha_conta() mostra à empresa o nome, a situação e "Vagas no ar: 2 de 2"',
+                                resp ->> 'papel' = 'empresa' and (resp ->> 'empresa_id')::uuid = empresa_a
+                                and resp ->> 'nome_fantasia' = 'Empresa Teste A' and resp ->> 'status' = 'ativa'
+                                and (resp ->> 'vagas_no_ar')::integer = 2 and (resp ->> 'limite')::integer = 2,
+                                resp::text);
+
+    resp := public.checar_limite_de_vagas();
+    perform pg_temp.como_sistema();
+    select count(*) into n from public.limite_atingido where empresa_id = empresa_a;
+    r := r || pg_temp.resultado('No limite, o painel recebe a mensagem combinada antes do formulário, e a tentativa fica registrada',
+                                (resp ->> 'ok')::boolean = false and resp ->> 'mensagem' = mensagem_limite_2 and n = 2,
+                                resp::text || ' | ' || n || ' registro(s)');
+
+    perform pg_temp.como_usuario(usuario_b);
+    resp := public.checar_limite_de_vagas();
+    perform pg_temp.como_sistema();
+    select count(*) into n from public.limite_atingido where empresa_id = empresa_b;
+    r := r || pg_temp.resultado('Com espaço no limite, o painel abre o formulário e nada é registrado',
+                                (resp ->> 'ok')::boolean and n = 0, resp::text);
+
+    perform pg_temp.como_visitante();
+    msg := pg_temp.erro('select public.minha_conta()');
+    msg2 := pg_temp.erro('select public.checar_limite_de_vagas()');
+    r := r || pg_temp.resultado('Visitante não chama minha_conta() nem checar_limite_de_vagas()',
+                                msg is not null and msg2 is not null, msg);
+
+    perform pg_temp.como_usuario(usuario_sem_cadastro);
+    resp := public.minha_conta();
+    msg := pg_temp.erro('select public.checar_limite_de_vagas()');
+    perform pg_temp.como_usuario(admin_id, 'aal2');
+    txt := public.minha_conta()::text;
+    r := r || pg_temp.resultado('minha_conta(): login sem cadastro recebe vazio; o admin não recebe dados de empresa',
+                                resp is null and msg is not null and txt = '{"papel": "admin"}',
+                                coalesce(resp::text, 'null') || ' | ' || coalesce(txt, 'null'));
+
     -- =================================================================
     -- Empresa B tentando mexer nas coisas da A
     -- =================================================================
@@ -425,6 +479,13 @@ begin
     msg := pg_temp.erro(format('select public.publicar_vaga(%L::jsonb)',
                                base_vaga || '{"link_candidatura": "mande o currículo no whats"}'));
     r := r || pg_temp.resultado('Link de candidatura precisa ser um link (https:// ou mailto:)', msg is not null, msg);
+
+    msg := pg_temp.erro(format('select public.publicar_vaga(%L::jsonb)',
+                               base_vaga || jsonb_build_object('atividades', repeat('a', 5001))));
+    msg2 := pg_temp.erro(format('select public.publicar_vaga(%L::jsonb)',
+                                base_vaga || jsonb_build_object('observacao', repeat('a', 1001))));
+    r := r || pg_temp.resultado('Textos da vaga têm tamanho máximo (ex.: atividades até 5.000 caracteres)',
+                                msg is not null and msg2 is not null, msg);
 
     perform pg_temp.como_sistema();
     update public.areas set ativo = false where id = area4;
@@ -576,6 +637,17 @@ begin
     select count(*) into n2 from public.metricas_vaga_dia where vaga_id = vaga_a2;
     r := r || pg_temp.resultado('Empresa A vê as métricas das próprias vagas; B não vê', n = 1 and n2 = 0);
 
+    perform pg_temp.como_sistema();
+    insert into public.metricas_vaga_dia (vaga_id, dia, visualizacoes, cliques_candidatura)
+    values (vaga_a2, hoje - 1, 10, 3);
+    perform pg_temp.como_usuario(usuario_a);
+    select count(*) into n from public.metricas_por_vaga
+     where vaga_id = vaga_a2 and visualizacoes = 12 and cliques_candidatura = 4;
+    perform pg_temp.como_usuario(usuario_b);
+    select count(*) into n2 from public.metricas_por_vaga where vaga_id = vaga_a2;
+    r := r || pg_temp.resultado('O painel recebe os totais desde a publicação já somados, e só das próprias vagas',
+                                n = 1 and n2 = 0, n || ' total(is) certo(s) para A; ' || n2 || ' visível(is) para B');
+
     -- =================================================================
     -- Reports
     -- =================================================================
@@ -616,6 +688,16 @@ begin
       'insert into public.pedidos_cadastro (cnpj, razao_social, nome_fantasia, email, telefone, termos_versao, status) '
       'values (''11.444.777/0001-61'', ''X LTDA'', ''X'', ''x@x.teste.invalid'', ''46 98888-0000'', ''2026-11'', ''aprovado'')');
     r := r || pg_temp.resultado('Visitante não envia pré-cadastro já aprovado', msg is not null, msg);
+
+    msg := pg_temp.erro(format(
+      'insert into public.pedidos_cadastro (cnpj, razao_social, nome_fantasia, email, telefone, termos_versao) '
+      'values (''11.444.777/0001-61'', %L, ''X'', ''x@x.teste.invalid'', ''46 98888-0000'', ''2026-11'')',
+      repeat('A', 201)));
+    msg2 := pg_temp.erro(
+      'insert into public.pedidos_cadastro (cnpj, razao_social, nome_fantasia, email, telefone, termos_versao) '
+      'values (''11.444.777/0001-61'', ''X LTDA'', ''X'', ''x@x.teste.invalid'', ''visite meu-site.com'', ''2026-11'')');
+    r := r || pg_temp.resultado('Pré-cadastro: razão social até 200 caracteres e telefone só com números',
+                                msg is not null and msg2 is not null, msg2);
 
     msg := pg_temp.erro(
       'insert into public.pedidos_cadastro (cnpj, razao_social, nome_fantasia, email, telefone, termos_versao) '
@@ -726,6 +808,12 @@ begin
     msg := pg_temp.erro(format('select public.publicar_vaga(%L::jsonb)', base_vaga));
     r := r || pg_temp.resultado('Empresa suspensa não vê nem publica nada (login bloqueado no banco)',
                                 n = 0 and n2 = 0 and msg is not null, msg);
+
+    resp := public.minha_conta();
+    msg := pg_temp.erro('select public.checar_limite_de_vagas()');
+    r := r || pg_temp.resultado('Empresa suspensa: minha_conta() conta ao painel que o acesso está bloqueado',
+                                resp ->> 'status' = 'suspensa' and resp ->> 'vagas_no_ar' is null
+                                and resp ->> 'limite' is null and msg is not null, resp::text);
 
     perform pg_temp.como_usuario(admin_id, 'aal2');
     update public.empresas set status = 'ativa' where id = empresa_a;
